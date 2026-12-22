@@ -173,6 +173,9 @@ async function notify(env, ownerId) {
   if (!env.GEMINI_API_KEY) return;
   const off = await env.DB.prepare("SELECT v FROM settings WHERE k='gemini'").first();
   if (off?.v === "off") return;
+  // @Geminiか@みんなで呼ばれた時だけ返事する
+  const said = (await env.DB.prepare("SELECT text FROM messages WHERE id=?").bind(ownerId).first())?.text || "";
+  if (!/[@＠](gemini|みんな)/i.test(said)) return;
   try { await gemini(env, ownerId); } catch (e) { console.error(JSON.stringify({ at: "notify", error: String(e?.message) })); }
 }
 

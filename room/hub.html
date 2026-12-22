@@ -27,7 +27,7 @@ nav{display:flex;border-top:1px solid var(--line);background:#fff;padding-bottom
 <main id="chat"></main>
 <main id="tasks" hidden><form class="card form" id="add"><input id="title" maxlength="100" placeholder="タスクの題名" aria-label="タスクの題名" required><textarea id="detail" rows="3" maxlength="8000" placeholder="詳しい内容（長さ、雰囲気、使う素材など）" aria-label="詳しい内容"></textarea><select id="who" aria-label="担当"></select><button class="go">タスク箱に入れる</button></form><div id="list"></div></main>
 <main id="team" hidden></main>
-<form id="send" hidden><div id="at"><button type="button" data-call="@Claude">@Claude</button><button type="button" data-call="@フィノ">@フィノ</button></div><select id="as" aria-label="発言する人" hidden></select><button type="button" id="plus" aria-label="ほかのAIの返事を貼る">＋</button><textarea id="text" rows="1" maxlength="8000" placeholder="みんなに送る" aria-label="メッセージ" required></textarea><button class="go">送信</button></form>
+<form id="send" hidden><div id="at"><button type="button" data-call="@Claude">@Claude</button><button type="button" data-call="@フィノ">@フィノ</button><button type="button" data-call="@Gemini">@Gemini</button></div><select id="as" aria-label="発言する人" hidden></select><button type="button" id="plus" aria-label="ほかのAIの返事を貼る">＋</button><textarea id="text" rows="1" maxlength="8000" placeholder="みんなに送る" aria-label="メッセージ" required></textarea><button class="go">送信</button></form>
 <nav><button data-t="chat" class="on">会話</button><button data-t="tasks">タスク</button><button data-t="team">メンバー</button></nav>
 </div><div id="note" role="status" hidden></div>
 <script>
