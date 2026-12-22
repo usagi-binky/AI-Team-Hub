@@ -168,11 +168,17 @@ async function notify(env, ownerId) {
   try { await gemini(env, ownerId); } catch (e) { console.error(JSON.stringify({ at: "notify", error: String(e?.message) })); }
 }
 
+const CALLS = { muse: "muse|ミューズ|fino|フィノ", claude: "claude|クロード", manus: "manus|マナス", chatgpt: "chatgpt", gemini: "gemini" };
+async function latestCall(db, me) {
+  const { results } = await db.prepare("SELECT id,text FROM messages WHERE member='owner' ORDER BY id DESC LIMIT 20").all();
+  const re = new RegExp("[@＠](" + CALLS[me] + "|みんな)", "i");
+  return { latest_call_id: results.find(m => re.test(m.text))?.id ?? 0 };
+}
 async function mcp(req, env, ctx, key, latest) {
   const db = env.DB;
   const me = key && await db.prepare("SELECT id FROM members WHERE key_hash=?").bind(await hash(key)).first();
   if (!me) return json({ error: "not found" }, 404);
-  if (latest) return req.method !== "GET" ? json({ error: "not found" }, 404) : json(await db.prepare("SELECT coalesce(max(id),0) AS latest_owner_id FROM messages WHERE member='owner'").first());
+  if (latest) return req.method !== "GET" ? json({ error: "not found" }, 404) : json(await latestCall(db, me.id));
   if (req.method !== "POST") return new Response(null, { status: 405, headers: { allow: "POST" } });
   const m = await body(req);
   await db.prepare("UPDATE members SET last_seen=?1 WHERE id=?2 AND coalesce(last_seen,0)<?1-60000").bind(Date.now(), me.id).run();

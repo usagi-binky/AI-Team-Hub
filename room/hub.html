@@ -14,7 +14,7 @@ main{flex:1;overflow:auto;padding:14px 16px}
 .me{flex-direction:row-reverse}.me .who{text-align:right}.me .bub{background:#e6e9ed;border-color:#dde1e6;border-radius:14px 4px 14px 14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;overflow-wrap:anywhere}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.row b{flex:1;min-width:120px}.dot{width:10px;height:10px;border-radius:50%}
-.st{font-size:12px;color:var(--sub)}.txt{white-space:pre-wrap;font-size:14px;margin:6px 0}.sys{text-align:center;color:var(--sub);font-size:12px;margin:0 0 16px}#at{grid-column:1/-1;display:flex;gap:8px;align-items:center}#at button{min-height:34px;border-radius:17px}#at label{margin-left:auto;font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}#at input{width:18px;height:18px;accent-color:var(--accent)}@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}.empty{text-align:center;color:var(--sub);margin-top:18vh}
+.st{font-size:12px;color:var(--sub)}.txt{white-space:pre-wrap;font-size:14px;margin:6px 0}.sys{text-align:center;color:var(--sub);font-size:12px;margin:0 0 16px}#at{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}#at button{min-height:34px;border-radius:17px}#at label{margin-left:auto;font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}#at input{width:18px;height:18px;accent-color:var(--accent)}@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}.empty{text-align:center;color:var(--sub);margin-top:18vh}
 button{font:inherit;font-size:13px;font-weight:700;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
 button.go{background:var(--accent);border-color:var(--accent);color:#fff}button:disabled{opacity:.45}
 input,textarea,select{font:inherit;font-size:16px;width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;color:inherit;padding:9px 12px}
@@ -27,7 +27,7 @@ nav{display:flex;border-top:1px solid var(--line);background:#fff;padding-bottom
 <main id="chat"></main>
 <main id="tasks" hidden><form class="card form" id="add"><input id="title" maxlength="100" placeholder="タスクの題名" aria-label="タスクの題名" required><textarea id="detail" rows="3" maxlength="8000" placeholder="詳しい内容（長さ、雰囲気、使う素材など）" aria-label="詳しい内容"></textarea><select id="who" aria-label="担当"></select><button class="go">タスク箱に入れる</button></form><div id="list"></div></main>
 <main id="team" hidden></main>
-<form id="send" hidden><div id="at"><button type="button" id="call">@Claude</button><label><input type="checkbox" id="auto">毎回返事する</label></div><select id="as" aria-label="発言する人"></select><textarea id="text" rows="1" maxlength="8000" placeholder="メッセージを入力" aria-label="メッセージ" required></textarea><button class="go">送信</button></form>
+<form id="send" hidden><div id="at"><button type="button" data-call="@Claude">@Claude</button><button type="button" data-call="@フィノ">@フィノ</button><button type="button" data-call="@みんな">@みんな</button><label><input type="checkbox" id="auto">Claudeは毎回返事</label></div><select id="as" aria-label="発言する人"></select><textarea id="text" rows="1" maxlength="8000" placeholder="メッセージを入力" aria-label="メッセージ" required></textarea><button class="go">送信</button></form>
 <nav><button data-t="chat" class="on">会話</button><button data-t="tasks">タスク</button><button data-t="team">メンバー</button></nav>
 </div><div id="note" role="status" hidden></div>
 <script>
@@ -73,7 +73,7 @@ if(out){live=out;try{await tool("post_message",{text:out.slice(0,8000)});live=nu
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;for(const i of["chat","tasks","team"])$(i).hidden=i!==tab;$("send").hidden=tab!=="chat"||!data;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));if(tab==="chat")$("chat").scrollTop=1e9});
 $("send").onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const t=$("text").value,own=$("as").value==="owner",r=await act({action:"message",text:t,as:$("as").value});busy=false;if(r){$("text").value="";$("as").value="owner";$("chat").scrollTop=1e9;if(own&&($("auto").checked||/[@＠](claude|クロード|みんな)/i.test(t)))askClaude()}};
 $("add").onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const r=await act({action:"task",title:$("title").value,detail:$("detail").value,assignee:$("who").value},"タスク箱に入れたよ");busy=false;if(r){$("title").value="";$("detail").value=""}};
-$("call").onclick=()=>{const t=$("text");if(!/[@＠]claude/i.test(t.value))t.value="@Claude "+t.value;t.focus()};
+document.querySelectorAll("[data-call]").forEach(b=>b.onclick=()=>{const t=$("text"),n=b.dataset.call;if(!t.value.includes(n))t.value=n+" "+t.value;t.focus()});
 $("auto").checked=store.get("auto")==="1";$("auto").onchange=()=>store.set("auto",$("auto").checked?"1":"");
 const F=["text","title","detail"];
 async function start(d){for(const i of F)if(d&&d[i])$(i).value=d[i];if(!window.claude?.use){$("sub").textContent="Claudeの中で開いてね";return}

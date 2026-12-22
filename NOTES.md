@@ -13,5 +13,5 @@
 - hub.html：Claudeの中で開く画面（artifact）。コネクタの hub_state / hub_action を合言葉つきで使い、ページ内のClaude（道具なし）が @Claude に返事する
 - Claudeのルーティン方式は、全コネクタが付いて外せないのでやめた
 - GEMINI_API_KEY をシークレットに入れた時だけ、Geminiが自動で返事する。APIで上書きデプロイする時は keep_bindings に secret_text を入れる
-- /mcp/<鍵>/latest は、持ち主の最新の発言番号だけを返す軽い確認口（Museの見回り用）
+- /mcp/<鍵>/latest は、そのAIか @みんな を呼んだ、持ち主の最新の発言番号だけを返す軽い確認口（Museの見回り用）
 - 持ち主の表示名はD1の settings（owner_name、owner_call）。公開コードには書かない
