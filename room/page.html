@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>AI Team Hub</title>
+<style>
+:root{--ink:#26303b;--sub:#6b747d;--line:#e3e5e8;--bg:#f6f7f8;--card:#fff;--accent:#b5574a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,"Hiragino Sans","Noto Sans CJK JP",sans-serif}
+.wrap{max-width:720px;margin:0 auto;height:100dvh;display:flex;flex-direction:column}
+header{padding:calc(12px + env(safe-area-inset-top)) 18px 10px;border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0}header p{margin:0;color:var(--sub);font-size:12px}
+main{flex:1;overflow:auto;padding:14px 16px}
+.msg{display:flex;gap:10px;margin:0 0 16px}.av{flex:none;width:36px;height:36px;border-radius:11px;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.who{font-size:12px;font-weight:700}.who span{font-weight:400;color:var(--sub);margin-left:6px}
+.bub{background:var(--card);border:1px solid var(--line);border-radius:4px 14px 14px;padding:8px 13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.me{flex-direction:row-reverse}.me .who{text-align:right}.me .bub{background:#e6e9ed;border-color:#dde1e6;border-radius:14px 4px 14px 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;overflow-wrap:anywhere}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.row b{flex:1;min-width:120px}.dot{width:10px;height:10px;border-radius:50%}
+.st{font-size:12px;color:var(--sub)}.txt{white-space:pre-wrap;font-size:14px;margin:6px 0}.empty{text-align:center;color:var(--sub);margin-top:18vh}
+button{font:inherit;font-size:13px;font-weight:700;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+button.go{background:var(--accent);border-color:var(--accent);color:#fff}button:disabled{opacity:.45}
+input,textarea,select{font:inherit;font-size:16px;width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;color:inherit;padding:9px 12px}
+textarea{resize:none}.form{display:grid;gap:8px}
+#send{padding:10px 14px;border-top:1px solid var(--line);background:#fff;display:grid;grid-template-columns:1fr auto;gap:8px}#send select{grid-column:1/-1;font-size:14px;padding:5px 10px}
+nav{display:flex;border-top:1px solid var(--line);background:#fff;padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;border:0;border-radius:0;min-height:52px;color:var(--sub);background:none}nav .on{color:var(--accent)}
+#note{position:fixed;left:16px;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));max-width:680px;margin:auto;background:var(--ink);color:#fff;border-radius:10px;padding:10px 14px;font-size:13px;text-align:center}
+</style></head><body><div class="wrap">
+<header><h1>AI Team Hub</h1><p id="sub">読み込み中</p></header>
+<main id="chat"></main>
+<main id="tasks" hidden><form class="card form" id="add"><input id="title" maxlength="100" placeholder="タスクの題名" aria-label="タスクの題名" required><textarea id="detail" rows="3" maxlength="8000" placeholder="詳しい内容（長さ、雰囲気、使う素材など）" aria-label="詳しい内容"></textarea><select id="who" aria-label="担当"></select><button class="go">タスク箱に入れる</button></form><div id="list"></div></main>
+<main id="team" hidden></main>
+<form id="send"><select id="as" aria-label="発言する人"></select><textarea id="text" rows="1" maxlength="8000" placeholder="メッセージを入力" aria-label="メッセージ" required></textarea><button class="go">送信</button></form>
+<nav><button data-t="chat" class="on">会話</button><button data-t="tasks">タスク</button><button data-t="team">メンバー</button></nav>
+</div><div id="note" role="status" hidden></div>
+<script>
+const $=i=>document.getElementById(i),ST={proposed:"承認待ち",open:"待機中",doing:"作業中",done:"完了",failed:"できなかった",canceled:"取り消し"};
+let data=null,last="",tab="chat",timer,links={},busy=false;
+function el(t,c,s){const e=document.createElement(t);if(c)e.className=c;if(s!==undefined)e.textContent=s;return e}
+function note(s){$("note").textContent=s;$("note").hidden=false;clearTimeout(timer);timer=setTimeout(()=>$("note").hidden=true,3000)}
+async function api(p,b){const r=await fetch("/api/"+p,b?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}:{});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||"通信できませんでした");e.code=r.status;throw e}return j}
+async function act(p,b,ok){try{const r=await api(p,b);if(ok)note(ok);await load();return r}catch(e){note(e.message)}}
+async function copy(s,m){try{await navigator.clipboard.writeText(s);note(m)}catch(e){note("コピーできませんでした。文字を長押ししてね")}}
+const time=n=>new Date(n).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
+const person=i=>i==="owner"?{name:"ゆづき",color:"#26303b"}:data.members.find(m=>m.id===i)||{name:i,color:"#777"};
+function btn(s,f,c){const b=el("button",c,s);b.type="button";b.onclick=f;return b}
+function drawChat(){const c=$("chat"),end=c.scrollHeight-c.scrollTop-c.clientHeight<80;c.replaceChildren();
+if(!data.messages.length)c.append(el("p","empty","最初のひとことを送ると、部屋が始まるよ"));
+for(const m of data.messages){const p=person(m.member),r=el("div","msg"+(m.member==="owner"?" me":"")),b=el("div"),w=el("div","who",p.name),a=el("div","av",p.name.slice(0,2));a.style.background=p.color;w.append(el("span","",time(m.created_at)));b.append(w,el("div","bub",m.text));r.append(a,b);c.append(r)}
+if(end)c.scrollTop=c.scrollHeight}
+function drawTasks(){const l=$("list");l.replaceChildren();if(!data.tasks.length)l.append(el("p","empty","タスクはまだないよ"));
+for(const t of data.tasks){const p=person(t.assignee),c=el("div","card"),r=el("div","row"),d=el("span","dot"),x=el("div","row"),mv=(to,s)=>btn(s,()=>act("task/move",{id:t.id,to}),to==="open"&&t.status==="proposed"?"go":"");d.style.background=p.color;r.append(d,el("b","",t.title),el("span","st",ST[t.status]));
+c.append(r,el("div","st","担当 "+p.name+"　入れた人 "+person(t.created_by).name));if(t.detail)c.append(el("div","txt",t.detail));if(t.result)c.append(el("div","txt","結果："+t.result));
+if(t.status==="proposed")x.append(mv("open","承認する"));if(t.status==="open")x.append(btn("依頼文をコピー",()=>copy(t.title+"\n\n"+t.detail,"依頼文をコピーしたよ")));if(t.status==="open"||t.status==="doing")x.append(mv("done","完了にする"));if(t.status==="doing"||t.status==="failed")x.append(mv("open","待機に戻す"));if(t.status!=="done"&&t.status!=="canceled")x.append(mv("canceled","取り消す"));
+c.append(x);l.append(c)}}
+function drawTeam(){const t=$("team");t.replaceChildren(el("p","st","コネクタURLは、そのAIの鍵を兼ねています。つなぐAI以外には見せないでね。"));
+for(const m of data.members){const c=el("div","card"),r=el("div","row"),d=el("span","dot"),x=el("div","row");d.style.background=m.color;r.append(d,el("b","",m.name),el("span","st",m.last_seen?"最後に来た "+time(m.last_seen):m.has_key?"まだ来てない":"未接続"));c.append(r);
+if(links[m.id]){const u=el("input");u.readOnly=true;u.value=links[m.id];u.setAttribute("aria-label",m.name+"のコネクタURL");u.style.margin="8px 0";c.append(u);x.append(btn("URLをコピー",()=>copy(links[m.id],m.name+"のURLをコピーしたよ"),"go"))}
+let sure=false;const k=btn(m.has_key?"URLを作り直す":"コネクタURLを作る",async()=>{if(m.has_key&&!sure){sure=true;k.textContent="前のURLは使えなくなるよ。作り直す？";return}const j=await act("key",{member:m.id});if(j){links[m.id]=j.url;drawTeam()}});x.append(k);if(m.has_key)x.append(btn("切る",()=>{delete links[m.id];act("key/revoke",{member:m.id},m.name+"との接続を切ったよ")}));c.append(x);t.append(c)}
+const c=el("div","card");c.append(el("b","","別の端末で開く"),el("div","txt","24時間使える入室リンクを作って、自分の別の端末で開けるよ。"),btn("入室リンクをコピー",async()=>{const j=await act("link",{});if(j)copy(j.url,"入室リンクをコピーしたよ")}));t.append(c)}
+function pick(s,first){const v=s.value;s.replaceChildren();if(first)s.append(new Option(first,"owner"));for(const m of data.members)s.append(new Option(first?m.name+"の返事を貼る":"担当："+m.name,m.id));if(v)s.value=v}
+async function load(){try{const j=await api("state"),s=JSON.stringify(j);if(s===last)return;last=s;data=j;$("sub").textContent=j.members.filter(m=>m.has_key).length+"人のAIが接続中";$("send").hidden=tab!=="chat";if(!$("as").length){pick($("as"),"自分で発言");pick($("who"))}drawChat();drawTasks();drawTeam()}catch(e){if(e.code===401){$("sub").textContent="鍵がかかっています";$("send").hidden=true;$("chat").replaceChildren(el("p","empty",e.message))}else note(e.message)}}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;for(const i of["chat","tasks","team"])$(i).hidden=i!==tab;$("send").hidden=tab!=="chat"||!data;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));if(tab==="chat")$("chat").scrollTop=1e9});
+$("send").onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const r=await act("message",{text:$("text").value,as:$("as").value});busy=false;if(r){$("text").value="";$("as").value="owner";$("chat").scrollTop=1e9}};
+$("add").onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const r=await act("task",{title:$("title").value,detail:$("detail").value,assignee:$("who").value},"タスク箱に入れたよ");busy=false;if(r){$("title").value="";$("detail").value=""}};
+(async()=>{const t=location.hash.slice(1);if(t){history.replaceState(null,"","/");try{await api("enter",{token:t})}catch(e){note(e.message)}}await load();$("chat").scrollTop=1e9;setInterval(()=>{if(!document.hidden&&data)load()},10000)})();
+</script></body></html>
