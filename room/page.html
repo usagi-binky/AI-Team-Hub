@@ -19,7 +19,7 @@ button{font:inherit;font-size:13px;font-weight:700;min-height:40px;padding:0 14p
 button.go{background:var(--accent);border-color:var(--accent);color:#fff}button:disabled{opacity:.45}
 input,textarea,select{font:inherit;font-size:16px;width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;color:inherit;padding:9px 12px}
 textarea{resize:none}.form{display:grid;gap:8px}
-#send{padding:10px 14px;border-top:1px solid var(--line);background:#fff;display:grid;grid-template-columns:1fr auto;gap:8px}#send select{grid-column:1/-1;font-size:14px;padding:5px 10px}
+#send{padding:10px 14px;border-top:1px solid var(--line);background:#fff;display:grid;grid-template-columns:1fr auto;gap:8px}#send select{grid-column:1/-1;font-size:14px;padding:5px 10px}#at{grid-column:1/-1;display:flex;gap:6px}#at button{min-height:32px;padding:0 11px;border-radius:16px;font-size:12px;color:var(--sub)}@media(pointer:coarse),(max-width:600px){.typing nav{display:none}}
 nav{display:flex;border-top:1px solid var(--line);background:#fff;padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;border:0;border-radius:0;min-height:52px;color:var(--sub);background:none}nav .on{color:var(--accent)}
 #note{position:fixed;left:16px;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));max-width:680px;margin:auto;background:var(--ink);color:#fff;border-radius:10px;padding:10px 14px;font-size:13px;text-align:center}
 </style></head><body><div class="wrap">
@@ -27,7 +27,7 @@ nav{display:flex;border-top:1px solid var(--line);background:#fff;padding-bottom
 <main id="chat"></main>
 <main id="tasks" hidden><form class="card form" id="add"><input id="title" maxlength="100" placeholder="タスクの題名" aria-label="タスクの題名" required><textarea id="detail" rows="3" maxlength="8000" placeholder="詳しい内容（長さ、雰囲気、使う素材など）" aria-label="詳しい内容"></textarea><select id="who" aria-label="担当"></select><button class="go">タスク箱に入れる</button></form><div id="list"></div></main>
 <main id="team" hidden></main>
-<form id="send"><select id="as" aria-label="発言する人"></select><textarea id="text" rows="1" maxlength="8000" placeholder="メッセージを入力" aria-label="メッセージ" required></textarea><button class="go">送信</button></form>
+<form id="send"><div id="at"><button type="button" data-call="@Claude">@Claude</button><button type="button" data-call="@フィノ">@フィノ</button><button type="button" data-call="@Gemini">@Gemini</button></div><select id="as" aria-label="発言する人"></select><textarea id="text" rows="1" maxlength="8000" placeholder="メッセージを入力" aria-label="メッセージ" required></textarea><button class="go">送信</button></form>
 <nav><button data-t="chat" class="on">会話</button><button data-t="tasks">タスク</button><button data-t="team">メンバー</button></nav>
 </div><div id="note" role="status" hidden></div>
 <script>
@@ -61,5 +61,8 @@ async function load(){try{const j=await api("state"),s=JSON.stringify(j);if(s===
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;for(const i of["chat","tasks","team"])$(i).hidden=i!==tab;$("send").hidden=tab!=="chat"||!data;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));if(tab==="chat")$("chat").scrollTop=1e9});
 $("send").onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const r=await act("message",{text:$("text").value,as:$("as").value});busy=false;if(r){$("text").value="";$("as").value="owner";$("chat").scrollTop=1e9;for(let i=1;i<9;i++)setTimeout(load,i*2500)}};
 $("add").onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const r=await act("task",{title:$("title").value,detail:$("detail").value,assignee:$("who").value},"タスク箱に入れたよ");busy=false;if(r){$("title").value="";$("detail").value=""}};
+document.querySelectorAll("[data-call]").forEach(b=>b.onclick=()=>{const t=$("text"),n=b.dataset.call;if(!t.value.includes(n))t.value=n+" "+t.value;t.focus()});
+document.addEventListener("focusin",e=>{if(e.target.matches("textarea,input:not([readonly])")){document.body.classList.add("typing");if(e.target.id==="text")setTimeout(()=>$("chat").scrollTop=1e9,300)}});document.addEventListener("focusout",()=>document.body.classList.remove("typing"));
+$("send").querySelectorAll("button").forEach(b=>b.addEventListener("pointerdown",e=>e.preventDefault()));
 (async()=>{const t=location.hash.slice(1);if(t){history.replaceState(null,"","/");try{await api("enter",{token:t})}catch(e){note(e.message)}}await load();$("chat").scrollTop=1e9;setInterval(()=>{if(!document.hidden&&data)load()},10000)})();
 </script></body></html>
