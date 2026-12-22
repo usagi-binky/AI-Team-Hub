@@ -41,10 +41,18 @@ const HUB_TOOLS = [
   { name: "hub_action", description: HUB + "持ち主として発言する、タスクを入れる、タスクの状態を変える。", inputSchema: S({ pass: str("合言葉"), action: { type: "string", enum: ["message", "task", "move"] }, text: str("発言"), as: str("代わりに貼るAIの名前"), title: str("題名"), detail: str("内容"), assignee: str("担当"), id: num("タスクの番号"), to: str("新しい状態") }, ["pass", "action"]), annotations: RW },
 ];
 
+async function checkPass(db, pass, now) {
+  const fails = await db.prepare("SELECT count(*) AS n FROM tokens WHERE kind='hubfail' AND expires_at>?").bind(now).first();
+  if (fails.n >= 10) throw new Bad("合言葉を何度も間違えたので、15分ほど休んでからもう一度入れてね");
+  const row = await db.prepare("SELECT hash FROM tokens WHERE kind='hub' LIMIT 1").first(), [salt, want] = (row?.hash || "").split(":");
+  if (want && typeof pass === "string" && pass.length <= 200 && await hash(salt + pass.trim()) === want) return;
+  await db.batch([db.prepare("DELETE FROM tokens WHERE kind='hubfail' AND expires_at<=?").bind(now), db.prepare("INSERT INTO tokens(hash,kind,expires_at) VALUES(?,'hubfail',?)").bind(token(), now + 900000)]);
+  throw new Bad(want ? "合言葉が違います" : "合言葉をブラウザ版のHubで決めてね");
+}
 async function call(env, ctx, me, name, a) {
   const now = Date.now(), db = env.DB;
   if (me === "claude" && (name === "hub_state" || name === "hub_action")) {
-    if (!await db.prepare("SELECT 1 FROM tokens WHERE hash=? AND kind='hub' AND expires_at>?").bind(await hash(String(a.pass)), now).first()) throw new Bad("合言葉が違います");
+    await checkPass(db, a.pass, now);
     if (name === "hub_action") {
       if (a.action === "message") await speak(env, ctx, a);
       else if (a.action === "task") await addTask(db, a, "owner", "open");
@@ -218,9 +226,11 @@ async function api(req, env, ctx, url) {
   }
   if (p === "key/revoke") { await db.prepare("UPDATE members SET key_hash=NULL WHERE id=?").bind(String(a.member)).run(); return json({ ok: true }); }
   if (p === "pass") {
-    const t = token();
-    await db.batch([db.prepare("DELETE FROM tokens WHERE kind='hub'"), db.prepare("INSERT INTO tokens(hash,kind,expires_at) VALUES(?,'hub',?)").bind(await hash(t), now + 3650 * DAY)]);
-    return json({ pass: t });
+    const t = text(a.pass, "合言葉", 100);
+    if ([...t].length < 8) throw new Bad("合言葉は8文字以上にしてね");
+    const salt = token();
+    await db.batch([db.prepare("DELETE FROM tokens WHERE kind IN ('hub','hubfail')"), db.prepare("INSERT INTO tokens(hash,kind,expires_at) VALUES(?,'hub',?)").bind(salt + ":" + await hash(salt + t), now + 3650 * DAY)]);
+    return json({ ok: true });
   }
   if (p === "link") { const t = token(); await db.prepare("INSERT INTO tokens(hash,kind,expires_at) VALUES(?,'link',?)").bind(await hash(t), now + DAY).run(); return json({ url: url.origin + "/#" + t }); }
   return json({ error: "not found" }, 404);
