@@ -14,12 +14,12 @@ main{flex:1;overflow:auto;padding:14px 16px}
 .me{flex-direction:row-reverse}.me .who{text-align:right}.me .bub{background:#e6e9ed;border-color:#dde1e6;border-radius:14px 4px 14px 14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;overflow-wrap:anywhere}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.row b{flex:1;min-width:120px}.dot{width:10px;height:10px;border-radius:50%}
-.st{font-size:12px;color:var(--sub)}.txt{white-space:pre-wrap;font-size:14px;margin:6px 0}.sys{text-align:center;color:var(--sub);font-size:12px;margin:0 0 16px}#at{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}#at button{min-height:34px;border-radius:17px}#at label{margin-left:auto;font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}#at input{width:18px;height:18px;accent-color:var(--accent)}@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}.empty{text-align:center;color:var(--sub);margin-top:18vh}
+.st{font-size:12px;color:var(--sub)}.txt{white-space:pre-wrap;font-size:14px;margin:6px 0}.sys{text-align:center;color:var(--sub);font-size:12px;margin:0 0 16px}#at{grid-column:1/-1;display:flex;gap:6px}#at button{min-height:32px;padding:0 11px;border-radius:16px;font-size:12px;color:var(--sub)}#plus{padding:0;width:44px;font-size:20px;font-weight:400;color:var(--sub)}#text{max-height:132px;overflow:auto}#text:focus{outline:2px solid #b9c2cc;outline-offset:0}@media(max-width:600px){.typing nav{display:none}}#send>button{min-height:46px}.opt{display:flex;align-items:center;gap:10px}.opt input{width:22px;height:22px;accent-color:var(--accent)}@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}.empty{text-align:center;color:var(--sub);margin-top:18vh}
 button{font:inherit;font-size:13px;font-weight:700;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
 button.go{background:var(--accent);border-color:var(--accent);color:#fff}button:disabled{opacity:.45}
 input,textarea,select{font:inherit;font-size:16px;width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;color:inherit;padding:9px 12px}
 textarea{resize:none}.form{display:grid;gap:8px}
-#send{padding:10px 14px;border-top:1px solid var(--line);background:#fff;display:grid;grid-template-columns:1fr auto;gap:8px}#send select{grid-column:1/-1;font-size:14px;padding:5px 10px}
+#send{padding:8px 12px;border-top:1px solid var(--line);background:#fff;display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:8px}#send select{grid-column:1/-1;font-size:14px;padding:5px 10px}
 nav{display:flex;border-top:1px solid var(--line);background:#fff;padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;border:0;border-radius:0;min-height:52px;color:var(--sub);background:none}nav .on{color:var(--accent)}
 #note{position:fixed;left:16px;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));max-width:680px;margin:auto;background:var(--ink);color:#fff;border-radius:10px;padding:10px 14px;font-size:13px;text-align:center}
 </style></head><body><div class="wrap">
@@ -27,7 +27,7 @@ nav{display:flex;border-top:1px solid var(--line);background:#fff;padding-bottom
 <main id="chat"></main>
 <main id="tasks" hidden><form class="card form" id="add"><input id="title" maxlength="100" placeholder="タスクの題名" aria-label="タスクの題名" required><textarea id="detail" rows="3" maxlength="8000" placeholder="詳しい内容（長さ、雰囲気、使う素材など）" aria-label="詳しい内容"></textarea><select id="who" aria-label="担当"></select><button class="go">タスク箱に入れる</button></form><div id="list"></div></main>
 <main id="team" hidden></main>
-<form id="send" hidden><div id="at"><button type="button" data-call="@Claude">@Claude</button><button type="button" data-call="@フィノ">@フィノ</button><button type="button" data-call="@みんな">@みんな</button><label><input type="checkbox" id="auto">Claudeは毎回返事</label></div><select id="as" aria-label="発言する人"></select><textarea id="text" rows="1" maxlength="8000" placeholder="メッセージを入力" aria-label="メッセージ" required></textarea><button class="go">送信</button></form>
+<form id="send" hidden><div id="at"><button type="button" data-call="@Claude">@Claude</button><button type="button" data-call="@フィノ">@フィノ</button><button type="button" data-call="@みんな">@みんな</button></div><select id="as" aria-label="発言する人" hidden></select><button type="button" id="plus" aria-label="ほかのAIの返事を貼る">＋</button><textarea id="text" rows="1" maxlength="8000" placeholder="メッセージを入力" aria-label="メッセージ" required></textarea><button class="go">送信</button></form>
 <nav><button data-t="chat" class="on">会話</button><button data-t="tasks">タスク</button><button data-t="team">メンバー</button></nav>
 </div><div id="note" role="status" hidden></div>
 <script>
@@ -59,6 +59,7 @@ if(t.status==="proposed")x.append(mv("open","承認する"));if(t.status==="open
 c.append(x);l.append(c)}}
 function drawTeam(){const t=$("team");t.replaceChildren();
 for(const m of data.members){if(!m.has_key&&!m.last_seen)continue;const c=el("div","card"),r=el("div","row"),d=el("span","dot");d.style.background=m.color;r.append(d,el("b","",m.name),el("span","st",m.last_seen?"最後に来た "+time(m.last_seen):"まだ来てない"));c.append(r);t.append(c)}
+const o=el("label","card opt"),k=el("input");k.type="checkbox";k.checked=auto;k.onchange=()=>{auto=k.checked;store.set("auto",auto?"1":"")};o.append(k,el("span","","@を付けなくても、Claudeが毎回返事する"));t.append(o);
 const c=el("div","card");c.append(el("b","","この画面について"),el("div","txt","コネクタURLの管理は、ブラウザ版のHubでできるよ。この画面で返事するClaudeは、部屋の最近の会話だけを読んで、文章を返すことしかできない。"),btn("この端末の合言葉を消す",()=>{store.set("pass","");location.reload()}));t.append(c)}
 function pick(s,first){const v=s.value;s.replaceChildren();if(first)s.append(new Option(first,"owner"));for(const m of data.members)s.append(new Option(first?m.name+"の返事を貼る":"担当："+m.name,m.id));if(v)s.value=v}
 function draw(){$("sub").textContent=data.members.filter(m=>m.has_key).length+"人のAIが接続中";$("send").hidden=tab!=="chat";if(!$("as").length){pick($("as"),"自分で発言");pick($("who"))}drawChat();drawTasks();drawTeam()}
@@ -71,10 +72,14 @@ const prompt="あなたはグループチャット「AI Team Hub」のメンバ�
 let out="";try{const a=await sample(prompt,{cache:false,onText:x=>{live=x.text;drawChat()}});out=a.text.trim()}catch(e){note("Claudeの返事が止まったよ："+why(e))}
 if(out){live=out;try{await tool("post_message",{text:out.slice(0,8000)});live=null;take(await tool("hub_state",{pass}))}catch(e){note("返事を部屋に残せなかったよ："+why(e))}}live=null;drawChat()}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;for(const i of["chat","tasks","team"])$(i).hidden=i!==tab;$("send").hidden=tab!=="chat"||!data;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));if(tab==="chat")$("chat").scrollTop=1e9});
-$("send").onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const t=$("text").value,own=$("as").value==="owner",r=await act({action:"message",text:t,as:$("as").value});busy=false;if(r){$("text").value="";$("as").value="owner";$("chat").scrollTop=1e9;if(own&&($("auto").checked||/[@＠](claude|クロード|みんな)/i.test(t)))askClaude()}};
+$("send").onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const t=$("text").value,own=$("as").value==="owner",r=await act({action:"message",text:t,as:$("as").value});busy=false;if(r){$("text").value="";grow();$("as").value="owner";$("as").hidden=true;$("chat").scrollTop=1e9;if(own&&(auto||/[@＠](claude|クロード|みんな)/i.test(t)))askClaude()}};
 $("add").onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const r=await act({action:"task",title:$("title").value,detail:$("detail").value,assignee:$("who").value},"タスク箱に入れたよ");busy=false;if(r){$("title").value="";$("detail").value=""}};
-document.querySelectorAll("[data-call]").forEach(b=>b.onclick=()=>{const t=$("text"),n=b.dataset.call;if(!t.value.includes(n))t.value=n+" "+t.value;t.focus()});
-$("auto").checked=store.get("auto")==="1";$("auto").onchange=()=>store.set("auto",$("auto").checked?"1":"");
+document.querySelectorAll("[data-call]").forEach(b=>b.onclick=()=>{const t=$("text"),n=b.dataset.call;if(!t.value.includes(n))t.value=n+" "+t.value;t.focus();grow()});
+let auto=store.get("auto")==="1";
+const grow=()=>{const t=$("text");t.style.height="auto";t.style.height=Math.min(t.scrollHeight+2,132)+"px"};$("text").addEventListener("input",grow);
+$("text").onfocus=()=>{document.body.classList.add("typing");setTimeout(()=>$("chat").scrollTop=1e9,300)};$("text").onblur=()=>document.body.classList.remove("typing");
+$("send").querySelectorAll("button").forEach(b=>b.addEventListener("pointerdown",e=>e.preventDefault()));
+$("plus").onclick=()=>{const a=$("as");a.hidden=!a.hidden;if(a.hidden)a.value="owner"};
 const F=["text","title","detail"];
 async function start(d){for(const i of F)if(d&&d[i])$(i).value=d[i];if(!window.claude?.use){$("sub").textContent="Claudeの中で開いてね";return}
 mcp=await claude.use("mcp");if(!mcp){$("sub").textContent="この画面ではコネクタを使えないみたい";return}
