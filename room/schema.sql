@@ -6,3 +6,4 @@ CREATE INDEX tasks_queue ON tasks(assignee,status,id);
 CREATE INDEX tasks_status ON tasks(status);
 CREATE TABLE tokens(hash TEXT PRIMARY KEY,kind TEXT NOT NULL,expires_at INTEGER NOT NULL);
 INSERT INTO members(id,name,color,sort) VALUES('muse','Muse','#7A68A6',1),('claude','Claude Duet','#A8694F',2),('manus','Manus','#5B6B7F',3),('chatgpt','ChatGPT','#4F7F6E',4),('gemini','Gemini','#5577A3',5);
+CREATE TABLE settings(k TEXT PRIMARY KEY,v TEXT NOT NULL);
