@@ -179,8 +179,8 @@ async function notify(env, ownerId) {
 const CALLS = { muse: "muse|ミューズ|fino|フィノ", claude: "claude|クロード", manus: "manus|マナス", chatgpt: "chatgpt", gemini: "gemini" };
 async function latestCall(db, me) {
   const { results } = await db.prepare("SELECT id,text FROM messages WHERE member='owner' ORDER BY id DESC LIMIT 20").all();
-  const re = new RegExp("[@＠](" + CALLS[me] + "|みんな)", "i");
-  return { latest_call_id: results.find(m => re.test(m.text))?.id ?? 0 };
+  const re = new RegExp("[@＠](" + CALLS[me] + "|みんな)", "i"), any = new RegExp("[@＠](" + Object.values(CALLS).join("|") + ")", "i");
+  return { latest_call_id: results.find(m => re.test(m.text) || !any.test(m.text))?.id ?? 0 };
 }
 async function mcp(req, env, ctx, key, latest) {
   const db = env.DB;
